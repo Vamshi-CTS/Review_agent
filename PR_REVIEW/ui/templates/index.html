@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeSentinel - AI Code Reviewer</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Simple Header -->
+    <header class="header">
+        <div class="header-brand">
+            <div class="logo">
+                <i class="fas fa-shield-halved"></i>
+            </div>
+            <div>
+                <h1>CodeSentinel</h1>
+                <span class="brand-subtitle">AI-Powered Code Review</span>
+            </div>
+        </div>
+        <div class="header-status">
+            <div class="status-dot-live"></div>
+            <span>Live</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Hero Stats -->
+        <section class="hero">
+            <div class="hero-text">
+                <h2>Real-Time Code Quality Monitoring</h2>
+                <p>Catch critical security vulnerabilities, memory issues, and undefined behavior before merge.</p>
+                <div class="hero-actions">
+                    <button class="btn btn-primary" onclick="loadDemo()">
+                        <i class="fas fa-play"></i> Run Demo Review
+                    </button>
+                    <button class="btn btn-secondary" onclick="showCustomForm()">
+                        <i class="fas fa-code"></i> Review Custom Code
+                    </button>
+                    <button class="btn btn-secondary" onclick="showScanForm()">
+                        <i class="fas fa-folder-open"></i> Scan Repository
+                    </button>
+                </div>
+            </div>
+            <div class="hero-stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalReviews">0</div>
+                    <div class="stat-label">Reviews</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="issuesCaught">0</div>
+                    <div class="stat-label">Issues Found</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="criticalBlocked">0</div>
+                    <div class="stat-label">Critical Blocked</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="avgTime">0.0s</div>
+                    <div class="stat-label">Avg Time</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Custom Review Form (Hidden by default) -->
+        <section class="custom-form-section" id="customFormSection" style="display:none;">
+            <div class="custom-form-card">
+                <div class="form-header">
+                    <h3><i class="fas fa-code"></i> Review Your C/C++ Code</h3>
+                    <button class="btn-close" onclick="hideCustomForm()">×</button>
+                </div>
+                <div class="form-grid">
+                    <input type="text" id="customTitle" placeholder="PR Title (optional)" class="form-input">
+                    <input type="text" id="customAuthor" placeholder="Author (optional)" class="form-input">
+                </div>
+                <textarea id="customDiff" placeholder="Paste your diff here..." class="form-textarea"></textarea>
+                <div class="form-actions">
+                    <button onclick="submitCustomReview()" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Review Now
+                    </button>
+                    <button onclick="loadSampleDiff()" class="btn btn-secondary">
+                        <i class="fas fa-file-code"></i> Load Sample
+                    </button>
+                </div>
+            </div>
+        </section>
+        <section class="custom-form-section" id="scanFormSection" style="display:none;">
+            <div class="custom-form-card">
+                <div class="form-header">
+                    <h3><i class="fas fa-folder-open"></i> Scan C/C++ Repository</h3>
+                    <button class="btn-close" onclick="hideScanForm()">×</button>
+                </div>
+                <p style="font-size: 13px; color: var(--text-soft); margin-bottom: 16px;">
+                    Enter the full path to your C/C++ project. We'll scan all .cpp, .c, .h, .hpp files.
+                </p>
+                <input type="text" id="scanPath" placeholder="C:\Users\YourName\Projects\my-cpp-app" class="form-input">
+                <div style="margin-top: 8px; font-size: 12px; color: var(--text-soft);">
+                    Examples:<br>
+                    • <code>C:\Users\akara\Desktop\my-project</code><br>
+                    • <code>C:\code\openssl</code><br>
+                    • <code>C:\src\react-native</code>
+                </div>
+                <div class="form-actions" style="margin-top: 16px;">
+                    <button onclick="submitRepositoryScan()" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Scan Now
+                    </button>
+                    <button onclick="hideScanForm()" class="btn btn-secondary">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Review Display -->
+        <section class="review-section" id="reviewSection" style="display:none;">
+            <!-- PR Header -->
+            <div class="pr-header">
+                <div class="pr-header-left">
+                    <div class="pr-icon"><i class="fas fa-code-pull-request"></i></div>
+                    <div>
+                        <h2 id="prTitle">Loading...</h2>
+                        <div class="pr-meta">
+                            <span><i class="fas fa-user"></i> <span id="prAuthor"></span></span>
+                            <span><i class="fas fa-code-branch"></i> <span id="prBranch"></span></span>
+                            <span><i class="fas fa-clock"></i> <span id="prTime"></span></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="pr-id" id="prId"></div>
+            </div>
+
+            <!-- Status Bar -->
+            <div class="status-bar">
+                <div class="status-info">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span class="status-text" id="statusText">Analyzing...</span>
+                </div>
+                <div class="status-stats">
+                    <div class="stat-item stat-critical">
+                        <span class="stat-num" id="criticalCount">0</span>
+                        <span class="stat-lbl">Critical</span>
+                    </div>
+                    <div class="stat-item stat-high">
+                        <span class="stat-num" id="highCount">0</span>
+                        <span class="stat-lbl">High</span>
+                    </div>
+                    <div class="stat-item stat-medium">
+                        <span class="stat-num" id="mediumCount">0</span>
+                        <span class="stat-lbl">Medium</span>
+                    </div>
+                    <div class="stat-item stat-low">
+                        <span class="stat-num" id="lowCount">0</span>
+                        <span class="stat-lbl">Low</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Findings + Summary -->
+            <div class="review-grid">
+                <div class="findings-panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-list-check"></i> Findings</h3>
+                        <div class="filter-tabs">
+                            <button class="filter-tab active" data-filter="all">All</button>
+                            <button class="filter-tab" data-filter="critical">Critical</button>
+                            <button class="filter-tab" data-filter="high">High</button>
+                            <button class="filter-tab" data-filter="medium">Medium</button>
+                            <button class="filter-tab" data-filter="low">Low</button>
+                        </div>
+                    </div>
+                    <div class="findings-list" id="findingsList"></div>
+                </div>
+
+                <div class="summary-panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-chart-pie"></i> Summary</h3>
+                    </div>
+                    <div class="summary-content" id="summaryContent"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Empty State -->
+        <section class="empty-state" id="emptyState">
+            <i class="fas fa-rocket"></i>
+            <h2>Ready to Review</h2>
+            <p>Click "Run Demo Review" to see the AI in action</p>
+        </section>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay" style="display:none;">
+        <div class="spinner"></div>
+        <p>Analyzing code with AI...</p>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
